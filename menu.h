@@ -29,8 +29,6 @@ qmenu_t     *CreateQMenu(edict_t *ent, char *title);
 qmenu_t     *AddMenuItem(qmenu_t *menu, char *text, char *value, int num, menuselect_t select);
 void        FinishMenu(edict_t *ent, qmenu_t *menu, bool show);
 void        DisplayMenu(edict_t *ent);
-void        DisplaySimpMenu(edict_t *ent);
-void        PrintMenuQueue(edict_t *ent);
 void        SendStatusBar(edict_t *ent, const char *string, bool transmit);
 void        clear_menus(edict_t *ent);
 

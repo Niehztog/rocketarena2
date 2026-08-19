@@ -77,32 +77,30 @@ typedef struct arena_settings_s {
     int         fastswitch;
     int         armorprotect;
     int         healthprotect;
-    bool    fallingdamage;
-
-    bool    allow_voting_armor;
-    bool    allow_voting_health;
-    bool    allow_voting_minping;
-    bool    allow_voting_maxping;
-    bool    allow_voting_playersperteam;
-    bool    allow_voting_rounds;
-    bool    allow_voting_maxteams;
-    bool    allow_voting_armorprotect;
-    bool    allow_voting_healthprotect;
-    bool    allow_voting_shotgun;
-    bool    allow_voting_supershotgun;
-    bool    allow_voting_machinegun;
-    bool    allow_voting_chaingun;
-    bool    allow_voting_grenadelauncher;
-    bool    allow_voting_rocketlauncher;
-    bool    allow_voting_hyperblaster;
-    bool    allow_voting_railgun;
-    bool    allow_voting_bfg;
-    bool    allow_voting_fallingdamage;
-
-    bool    locked;
-    bool    competition;
-    bool    scorebydamage;
-    bool    changed;
+    int     fallingdamage;
+    int     allow_voting_armor;
+    int     allow_voting_health;
+    int     allow_voting_minping;
+    int     allow_voting_maxping;
+    int     allow_voting_playersperteam;
+    int     allow_voting_rounds;
+    int     allow_voting_maxteams;
+    int     allow_voting_armorprotect;
+    int     allow_voting_healthprotect;
+    int     allow_voting_shotgun;
+    int     allow_voting_supershotgun;
+    int     allow_voting_machinegun;
+    int     allow_voting_chaingun;
+    int     allow_voting_grenadelauncher;
+    int     allow_voting_rocketlauncher;
+    int     allow_voting_hyperblaster;
+    int     allow_voting_railgun;
+    int     allow_voting_bfg;
+    int     allow_voting_fallingdamage;
+    int     locked;
+    int     competition;
+    int     scorebydamage;
+    int     changed;
 } arena_settings_t;
 
 typedef struct arena_proposal_s {
@@ -155,34 +153,30 @@ typedef struct arena_s {
     int         fastswitch;
     int         armorprotect;
     int         healthprotect;
-    bool    fallingdamage;
-
-    bool    allow_voting_armor;
-    bool    allow_voting_health;
-    bool    allow_voting_minping;
-    bool    allow_voting_maxping;
-    bool    allow_voting_playersperteam;
-    bool    allow_voting_rounds;
-    bool    allow_voting_maxteams;
-    bool    allow_voting_armorprotect;
-    bool    allow_voting_healthprotect;
-    bool    allow_voting_shotgun;
-    bool    allow_voting_supershotgun;
-    bool    allow_voting_machinegun;
-    bool    allow_voting_chaingun;
-    bool    allow_voting_grenadelauncher;
-    bool    allow_voting_rocketlauncher;
-    bool    allow_voting_hyperblaster;
-    bool    allow_voting_railgun;
-    bool    allow_voting_bfg;
-    bool    allow_voting_fallingdamage;
-
-    bool    locked;
-
-    bool    competition;
-    bool    scorebydamage;
-
-    bool    changed;
+    int     fallingdamage;
+    int     allow_voting_armor;
+    int     allow_voting_health;
+    int     allow_voting_minping;
+    int     allow_voting_maxping;
+    int     allow_voting_playersperteam;
+    int     allow_voting_rounds;
+    int     allow_voting_maxteams;
+    int     allow_voting_armorprotect;
+    int     allow_voting_healthprotect;
+    int     allow_voting_shotgun;
+    int     allow_voting_supershotgun;
+    int     allow_voting_machinegun;
+    int     allow_voting_chaingun;
+    int     allow_voting_grenadelauncher;
+    int     allow_voting_rocketlauncher;
+    int     allow_voting_hyperblaster;
+    int     allow_voting_railgun;
+    int     allow_voting_bfg;
+    int     allow_voting_fallingdamage;
+    int     locked;
+    int     competition;
+    int     scorebydamage;
+    int     changed;
 
     arena_proposal_t    proposal;
 
@@ -259,7 +253,6 @@ void        track_prev(edict_t *ent);
 
 void        stuffcmd(edict_t *ent, char *s);
 void        show_string(int priority, char *s, int context);
-bool    checkvwepmodel(char *s);
 
 void        CTFSetIDView(edict_t *ent);
 void        CTFPlayerResetGrapple(edict_t *ent);
