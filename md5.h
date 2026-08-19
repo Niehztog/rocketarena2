@@ -4,9 +4,9 @@ typedef unsigned int UINT4;
 
 typedef struct
 {
-	UINT4			state[4];
-	UINT4			count[2];
-	unsigned char	buffer[64];
+    UINT4           state[4];
+    UINT4           count[2];
+    unsigned char   buffer[64];
 } MD5_CTX;
 
 void MD5Init (MD5_CTX *context);
