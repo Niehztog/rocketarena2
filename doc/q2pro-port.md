@@ -92,8 +92,8 @@ were carried across by hand:
 * **Internal linkage.** Q2PRO gave several baseq2 functions `static` once
   nothing outside their file called them. RA2 still calls
   `InitClientPersistant` and `InitClientResp` from `g_main.c`, and
-  `PlayersRangeFromSpot`, `SV_AddGravity` and `Weapon_Generic` from `arena.c`,
-  so those keep external linkage and are declared in `g_local.h`.
+  `SV_AddGravity` and `Weapon_Generic` from `arena.c`, so those keep external
+  linkage and are declared in `g_local.h`.
 
 * **Orphaned statics.** The reverse also happens: RA2 removed the call sites
   for a dozen baseq2 functions Q2PRO has since made `static`
