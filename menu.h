@@ -31,5 +31,6 @@ void        FinishMenu(edict_t *ent, qmenu_t *menu, bool show);
 void        DisplayMenu(edict_t *ent);
 void        SendStatusBar(edict_t *ent, const char *string, bool transmit);
 void        clear_menus(edict_t *ent);
+void        close_menus(edict_t *ent);
 
 #endif // _MENU_H
