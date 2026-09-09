@@ -80,6 +80,15 @@ were carried across by hand:
   already declared unused `mins`/`maxs` locals in that function, which suggests
   it meant to do something similar.)
 
+  This one has a consequence the first version of it missed: RA2 placed a body
+  at the spawn entity, so the entity *was* where the body stood, and every
+  distance the spawn selectors measure was taken from the entity. The clip
+  moves a body up to 64 units below it. Both selectors therefore measure from
+  `spawn_landing()` — the same trace, run once per candidate — rather than
+  from `spot->s.origin`, and `move_to_arena()` calls that same helper so the
+  question the selector asks and the answer the placement gives cannot drift
+  apart.
+
 * **Statusbar.** Q2PRO concatenates `dm_statusbar` onto `single_statusbar`.
   RA2's `dm_statusbar` is a complete bar in its own right, so it is still sent
   on its own.
@@ -259,7 +268,7 @@ The timer-unit class that Q2PRO's Ground Zero pack and the OSP Tourney port both
 carried does not exist here, and this is where that is recorded so the next
 person does not have to re-derive it. `SV_RunThink` compares `int nextthink`
 against `level.framenum`; there is no `nextthink = level.time` site anywhere;
-and no `_framenum` field is fed from, or compared against, seconds. The three
+and no `_framenum` field is fed from, or compared against, seconds. The four
 `level.framenum + 0.5f / FRAMETIME` sites are a different spelling of
 `0.5f * BASE_FRAMERATE`, not a lost scale factor. Allocators pair within each
 file — `g_main.c`'s `strdup`/`free` is `EndDMLevel`'s and is Q2PRO's own — and
