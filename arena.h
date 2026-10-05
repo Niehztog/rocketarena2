@@ -247,6 +247,8 @@ void        init_player(edict_t *ent);
 void        send_sound_to_arena(char *soundname, int context);
 
 void        eyecam_think(edict_t *ent, usercmd_t *ucmd);
+bool        eyecam_active(edict_t *ent);
+void        eyecam_SetView(edict_t *ent);
 void        track_think(edict_t *ent, usercmd_t *ucmd);
 void        track_next(edict_t *ent);
 void        track_prev(edict_t *ent);
