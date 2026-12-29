@@ -2049,9 +2049,11 @@ void UpdateStatusBars(int arenanum)
     char    *p;
     char    string[1400];
 
+    // numteams is the index of the last team gathered, not a count, so it has to
+    // stop one short of the array size; any further team is left off the bar
     tnode = &arenas[arenanum].activeteams;
     numteams = -1;
-    while (tnode->next && numteams < MAX_STATUS_TEAMS) {
+    while (tnode->next && numteams < MAX_STATUS_TEAMS - 1) {
         numteams++;
         tnode = tnode->next;
 
