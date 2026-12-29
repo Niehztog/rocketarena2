@@ -130,10 +130,7 @@ void ArrayDeleteAt (array_t *array, int n)
 	assert ((n >= 0) && (n < array->count));
 	ArrayFreeElem (array, n);
 	if (n < array->count - 1)
-	{
-		int		next = n + 1;
-		memmove (ArrayNth (array, n), ArrayNth (array, next), (array->count - next) * array->elemsize);
-	}
+		memmove (ArrayNth (array, n), ArrayNth (array, n + 1), (array->count - 1 - n) * array->elemsize);
 	array->count--;
 }
 #line 138
@@ -157,7 +154,7 @@ void ArraySort (array_t *array, int (*cmpFn)(const void *, const void *))
 /* gamex86.dll 0x20005a40-0x20005ab0 (manual-confirmed) */
 /* gamei386.so 0x00055770-0x00055825 */
 int ArraySearch (array_t *array, void *key, int (*cmpFn)(const void *, const void *),
-	int start, qboolean sorted)
+	int start, int sorted)
 {
 	void	*found;
 	if (!array->count)
@@ -193,8 +190,8 @@ static void *mylsearch (void *key, void *base, int num, int width,
 	int		i;
 
 	for (i = 0; i < num; i++)
-		if (!cmpFn (key, (char *)base + i * width))
-			return (char *)base + i * width;
+		if (!cmpFn (key, (char *)base + width * i))
+			return (char *)base + width * i;
 
 	return NULL;
 }

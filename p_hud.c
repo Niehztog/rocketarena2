@@ -230,6 +230,7 @@ void Serverwide_ScoreboardMessage (edict_t *ent)
 	{
 		cl = &game.clients[sorted[i]];
 		cl_ent = g_edicts + 1 + sorted[i];
+		y = i * 8 + 48;
 
 		if (cl->resp.teamnum > -1)
 			strncpy (teamname, ((team_t *)teams[cl->resp.teamnum].it)->name,
@@ -243,8 +244,6 @@ void Serverwide_ScoreboardMessage (edict_t *ent)
 
 		if (cl_ent == ent)
 			HiPrint (line);
-
-		y = i * 8 + 48;
 
 		Com_sprintf (entry, sizeof (entry), "xv 8 yv %i string2 \"%s\"", y, line);
 
@@ -286,6 +285,7 @@ void Arena_ScoreboardMessage (edict_t *ent)
 	int		totalplayers;
 	int		arenanum;
 	int		ping;
+	int		count;
 	int		row;
 	int		n;
 	qmenu_t	*node;
@@ -305,7 +305,7 @@ void Arena_ScoreboardMessage (edict_t *ent)
 
 		node = &teams[i];
 		score = 0;
-		k = 0;
+		count = 0;
 		ping = 0;
 		while (node->next)
 		{
@@ -314,13 +314,13 @@ void Arena_ScoreboardMessage (edict_t *ent)
 			cl = cl_ent->client;
 			score += cl->resp.score;
 			ping += cl->ping;
-			k++;
+			count++;
 		}
 
-		if (!k)
+		if (!count)
 			continue;
 
-		ping /= k;
+		ping /= count;
 
 		for (j = 0; j < total; j++)
 			if (score > teamscores[j])

@@ -395,7 +395,7 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 	gclient_t	*client;
 	int			take;
 	int			save;
-	int			psave;
+	int			psave = 0;
 	int			asave;
 	int			te_sparks;
 
@@ -441,7 +441,6 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 
 	take = damage;
 	save = 0;
-	psave = 0;
 
 	// check for godmode
 	if ( (targ->flags & FL_GODMODE) && !(dflags & DAMAGE_NO_PROTECTION) )

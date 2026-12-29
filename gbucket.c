@@ -54,12 +54,12 @@
 
 
 
-
-
-
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <assert.h>
 #include <ctype.h>
 
-#include "g_local.h"
 #include "gbucket.h"
 #include "nonport.h"
 
@@ -68,15 +68,15 @@
 bucketset_t *g_buckets;
 
 static void DumpMap (void *entry, void *userdata);
+static void BucketFree (void *entry);
+static int BucketCompare (void *key1, void *key2);
+static int BucketHash (void *key, int nBuckets);
 static void *DoSet (bucket_t *b, void *value);
-static char *DoEscape (char *s);
 static void *DoGet (bucket_t *b);
 static bucket_t *DoFind (bucketset_t *set, char *key);
-static int BucketHash (void *key, int nBuckets);
+static char *DoEscape (char *s);
 static int DoLower (char c);
-static int BucketCompare (void *key1, void *key2);
 static int BucketKeyCmp (void *key1, void *key2);
-static void BucketFree (void *entry);
 
 /* gamex86.dll 0x2001a980-0x2001a9c0 (manual-confirmed) */
 /* gamei386.so 0x00055d70-0x00055dbf */
@@ -124,7 +124,7 @@ void *BucketNew (bucketset_t *set, char *key, buckettype_t type, void *value)
 	assert (set);
 	entry.key = _strdup (key);
 	entry.type = type;
-	entry.value.ival = 0;
+	entry.value.sval = NULL;
 	entry.samples = 1;
 	DoSet (&entry, value);
 	TableEnter (set->buckets, &entry);
@@ -281,7 +281,7 @@ static void DumpMap (void *entry, void *userdata)
 		out->buf = realloc (out->buf, out->size);
 	}
 	out->len += sprintf (out->buf + out->len, formatspec[b->type],
-		b->key, b->value.ival);
+		b->key, b->value.sval);
 }
 /* gamex86.dll 0x2001afc0-0x2001afe0 (manual-confirmed) */
 /* gamei386.so: no symbol -- inlined into its callers */
@@ -357,7 +357,7 @@ static int BucketHash (void *key, int nBuckets)
 {
 	bucket_t		*b = (bucket_t *)key;
 	char			*s = b->key;
-	unsigned int	hash;
+	unsigned long	hash;
 	unsigned int	i;
 
 	hash = 0;
@@ -365,7 +365,7 @@ static int BucketHash (void *key, int nBuckets)
 	{
 		char	c = DoLower (s[i]);
 
-		hash = hash * 0x9ccf9319u + c;
+		hash = hash * -1664117991L + c;
 	}
 
 	return hash % nBuckets;

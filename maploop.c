@@ -5,12 +5,19 @@
 
 #define	MAX_DEFS	256
 
+typedef enum
+{
+	DEF_NONE,
+	DEF_VALUE,
+	DEF_BLOCK
+} deftype_t;
+
 typedef struct definition_s
 {
 	int				count;
 	int				count2;
 	char			*value;
-	int				type;
+	deftype_t		type;
 	void			*value2;
 } definition_t;
 
@@ -21,7 +28,16 @@ typedef struct
 	definition_t	*item;
 } blockstack_t;
 
-definition_t	*find_key (char *key, int type, definition_t *items, int count);
+typedef enum
+{
+	READ_ITEM,
+	READ_VALUE
+} readmode_t;
+
+int				has_val (char *str, char *key);
+char			*get_val (char *str, int index);
+definition_t	*find_key (char *key, deftype_t type, definition_t *items, int count);
+void			print_map_loop (edict_t *ent);
 
 static	cvar_t	*gamedir;
 static	cvar_t	*arenacfg;
@@ -137,7 +153,7 @@ void get_settings (definition_t *items, int count)
 	unsigned int	mask;
 	int				i, n;
 
-	key = find_key ("weapons", 1, items, count);
+	key = find_key ("weapons", DEF_VALUE, items, count);
 	if (key)
 	{
 		mask = 0;
@@ -156,167 +172,167 @@ void get_settings (definition_t *items, int count)
 		weapons = mask;
 	}
 
-	key = find_key ("armor", 1, items, count);
+	key = find_key ("armor", DEF_VALUE, items, count);
 	if (key)
 		armor = atoi (get_val (key->value2, 0));
 
-	key = find_key ("health", 1, items, count);
+	key = find_key ("health", DEF_VALUE, items, count);
 	if (key)
 		health = atoi (get_val (key->value2, 0));
 
-	key = find_key ("minping", 1, items, count);
+	key = find_key ("minping", DEF_VALUE, items, count);
 	if (key)
 		minping = atoi (get_val (key->value2, 0));
 
-	key = find_key ("maxping", 1, items, count);
+	key = find_key ("maxping", DEF_VALUE, items, count);
 	if (key)
 		maxping = atoi (get_val (key->value2, 0));
 
-	key = find_key ("playersperteam", 1, items, count);
+	key = find_key ("playersperteam", DEF_VALUE, items, count);
 	if (key)
 		playersperteam = atoi (get_val (key->value2, 0));
 
-	key = find_key ("rounds", 1, items, count);
+	key = find_key ("rounds", DEF_VALUE, items, count);
 	if (key)
 		rounds = atoi (get_val (key->value2, 0));
 
-	key = find_key ("maxteams", 1, items, count);
+	key = find_key ("maxteams", DEF_VALUE, items, count);
 	if (key)
 		max_teams = atoi (get_val (key->value2, 0));
 
-	key = find_key ("pickup", 1, items, count);
+	key = find_key ("pickup", DEF_VALUE, items, count);
 	if (key)
 		pickup = atoi (get_val (key->value2, 0));
 
-	key = find_key ("rocketspeed", 1, items, count);
+	key = find_key ("rocketspeed", DEF_VALUE, items, count);
 	if (key)
 		rocket_speed = atoi (get_val (key->value2, 0));
 
-	key = find_key ("shells", 1, items, count);
+	key = find_key ("shells", DEF_VALUE, items, count);
 	if (key)
 		shells = atoi (get_val (key->value2, 0));
 
-	key = find_key ("bullets", 1, items, count);
+	key = find_key ("bullets", DEF_VALUE, items, count);
 	if (key)
 		bullets = atoi (get_val (key->value2, 0));
 
-	key = find_key ("slugs", 1, items, count);
+	key = find_key ("slugs", DEF_VALUE, items, count);
 	if (key)
 		slugs = atoi (get_val (key->value2, 0));
 
-	key = find_key ("grenades", 1, items, count);
+	key = find_key ("grenades", DEF_VALUE, items, count);
 	if (key)
 		grenades = atoi (get_val (key->value2, 0));
 
-	key = find_key ("rockets", 1, items, count);
+	key = find_key ("rockets", DEF_VALUE, items, count);
 	if (key)
 		rockets = atoi (get_val (key->value2, 0));
 
-	key = find_key ("cells", 1, items, count);
+	key = find_key ("cells", DEF_VALUE, items, count);
 	if (key)
 		cells = atoi (get_val (key->value2, 0));
 
-	key = find_key ("fastswitch", 1, items, count);
+	key = find_key ("fastswitch", DEF_VALUE, items, count);
 	if (key)
 		fastswitch = atoi (get_val (key->value2, 0));
 
-	key = find_key ("armorprotect", 1, items, count);
+	key = find_key ("armorprotect", DEF_VALUE, items, count);
 	if (key)
 		armorprotect = atoi (get_val (key->value2, 0));
 
-	key = find_key ("healthprotect", 1, items, count);
+	key = find_key ("healthprotect", DEF_VALUE, items, count);
 	if (key)
 		healthprotect = atoi (get_val (key->value2, 0));
 
-	key = find_key ("fallingdamage", 1, items, count);
+	key = find_key ("fallingdamage", DEF_VALUE, items, count);
 	if (key)
 		fallingdamage = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingarmor", 1, items, count);
+	key = find_key ("allowvotingarmor", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_armor = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotinghealth", 1, items, count);
+	key = find_key ("allowvotinghealth", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_health = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingminping", 1, items, count);
+	key = find_key ("allowvotingminping", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_minping = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingmaxping", 1, items, count);
+	key = find_key ("allowvotingmaxping", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_maxping = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingplayersperteam", 1, items, count);
+	key = find_key ("allowvotingplayersperteam", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_playersperteam = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingrounds", 1, items, count);
+	key = find_key ("allowvotingrounds", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_rounds = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingmaxteams", 1, items, count);
+	key = find_key ("allowvotingmaxteams", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_maxteams = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingarmorprotect", 1, items, count);
+	key = find_key ("allowvotingarmorprotect", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_armorprotect = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotinghealthprotect", 1, items, count);
+	key = find_key ("allowvotinghealthprotect", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_healthprotect = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingshotgun", 1, items, count);
+	key = find_key ("allowvotingshotgun", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_shotgun = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingsupershotgun", 1, items, count);
+	key = find_key ("allowvotingsupershotgun", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_supershotgun = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingmachinegun", 1, items, count);
+	key = find_key ("allowvotingmachinegun", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_machinegun = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingchaingun", 1, items, count);
+	key = find_key ("allowvotingchaingun", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_chaingun = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotinggrenadelauncher", 1, items, count);
+	key = find_key ("allowvotinggrenadelauncher", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_grenadelauncher = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingrocketlauncher", 1, items, count);
+	key = find_key ("allowvotingrocketlauncher", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_rocketlauncher = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotinghyperblaster", 1, items, count);
+	key = find_key ("allowvotinghyperblaster", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_hyperblaster = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingrailgun", 1, items, count);
+	key = find_key ("allowvotingrailgun", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_railgun = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingbfg", 1, items, count);
+	key = find_key ("allowvotingbfg", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_bfg = atoi (get_val (key->value2, 0));
 
-	key = find_key ("allowvotingfallingdamage", 1, items, count);
+	key = find_key ("allowvotingfallingdamage", DEF_VALUE, items, count);
 	if (key)
 		allow_voting_fallingdamage = atoi (get_val (key->value2, 0));
 
-	key = find_key ("lockarena", 1, items, count);
+	key = find_key ("lockarena", DEF_VALUE, items, count);
 	if (key)
 		lock_arena = atoi (get_val (key->value2, 0));
 
-	key = find_key ("competitionmode", 1, items, count);
+	key = find_key ("competitionmode", DEF_VALUE, items, count);
 	if (key)
 		competition_mode = atoi (get_val (key->value2, 0));
 
-	key = find_key ("damagescoring", 1, items, count);
+	key = find_key ("damagescoring", DEF_VALUE, items, count);
 	if (key)
 		damage_scoring = atoi (get_val (key->value2, 0));
 }
@@ -460,7 +476,6 @@ char *next_token (char *str)
 	static char	*token = NULL;
 	static char	foo[1024];
 	char		*out;
-	char		c;
 
 	if (str)
 		token = str;
@@ -474,9 +489,9 @@ char *next_token (char *str)
 
 	if (!ra_isalnum (*token))
 	{
-		c = *out++ = *token++;
+		*out++ = *token++;
 
-		if (*token == '/' && c == '/')
+		if (*token == '/' && *(out - 1) == '/')
 			*out++ = *token++;
 
 		*out = 0;
@@ -527,7 +542,7 @@ definition_t *new_def_item (definition_t *item)
 	item->count = 0;
 	item->count2 = 0;
 	item->value = new_val_block ();
-	item->type = 0;
+	item->type = DEF_NONE;
 
 	return item;
 }
@@ -539,7 +554,7 @@ int read_block (FILE *fp, definition_t *cursor)
 {
 	definition_t	*cur;
 	int				depth;
-	int				mode;
+	readmode_t		mode;
 	int				count;
 	char			*tok;
 	int				c;
@@ -548,7 +563,7 @@ int read_block (FILE *fp, definition_t *cursor)
 	count = 0;
 
 	cur = new_def_item (cursor++);
-	mode = 0;
+	mode = READ_ITEM;
 
 	while (1)
 	{
@@ -577,11 +592,11 @@ int read_block (FILE *fp, definition_t *cursor)
 				break;
 			}
 
-			if (!mode)
+			if (mode == READ_ITEM)
 			{
 				if (*tok == '{')
 				{
-					cur->type = 2;
+					cur->type = DEF_BLOCK;
 					cur->value2 = new_def_block ();
 
 					stack[depth].count = count;
@@ -595,9 +610,9 @@ int read_block (FILE *fp, definition_t *cursor)
 				}
 				else if (*tok == ':')
 				{
-					cur->type = 1;
+					cur->type = DEF_VALUE;
 					cur->value2 = new_val_block ();
-					mode = 1;
+					mode = READ_VALUE;
 				}
 				else if (*tok == '}')
 				{
@@ -614,7 +629,7 @@ int read_block (FILE *fp, definition_t *cursor)
 					count = stack[depth].count;
 
 					cur = new_def_item (cursor++);
-					mode = 0;
+					mode = READ_ITEM;
 					count++;
 				}
 				else
@@ -623,12 +638,12 @@ int read_block (FILE *fp, definition_t *cursor)
 					cur->count++;
 				}
 			}
-			else if (mode == 1)
+			else if (mode == READ_VALUE)
 			{
 				if (*tok == ';')
 				{
 					cur = new_def_item (cursor++);
-					mode = 0;
+					mode = READ_ITEM;
 					count++;
 				}
 				else
@@ -655,7 +670,7 @@ void read_config (FILE *fp)
 
 /* gamex86.dll 0x2001ddc0-0x2001dec0 (manual-confirmed) */
 /* gamei386.so 0x0004fb00-0x0004fc90 */
-definition_t *find_key (char *key, int type, definition_t *items, int count)
+definition_t *find_key (char *key, deftype_t type, definition_t *items, int count)
 {
 	int		i;
 	char	buf[1024];
@@ -695,7 +710,7 @@ void list_keys (edict_t *ent)
 
 	for (i = 1; i < argc; i++)
 	{
-		key = find_key (gi.argv (i), 2, items, count);
+		key = find_key (gi.argv (i), DEF_BLOCK, items, count);
 
 		if (!key)
 		{
@@ -712,9 +727,9 @@ void list_keys (edict_t *ent)
 		strcat (path, items[i].value);
 		strcat (path, "  ");
 
-		if (items[i].type == 1)
+		if (items[i].type == DEF_VALUE)
 			strcat (path, va ("V  %s\n", items[i].value2));
-		else if (items[i].type == 2)
+		else if (items[i].type == DEF_BLOCK)
 			strcat (path, "B\n");
 		else
 			strcat (path, "U\n");
@@ -756,7 +771,7 @@ void load_config (int num_arenas)
 
 	arena_blocks = gi.TagMalloc (sizeof(definition_t *) * num_arenas, TAG_LEVEL);
 
-	block = find_key (level.mapname, 2, definition_blocks, num_definition_blocks);
+	block = find_key (level.mapname, DEF_BLOCK, definition_blocks, num_definition_blocks);
 
 	if (block)
 	{
@@ -765,7 +780,7 @@ void load_config (int num_arenas)
 
 		for (i = 0; i < num_arenas; i++)
 		{
-			ablock = find_key (va ("%d", i), 2, block->value2, block->count2);
+			ablock = find_key (va ("%d", i), DEF_BLOCK, block->value2, block->count2);
 			arena_blocks[i] = ablock;
 		}
 	}
@@ -775,15 +790,15 @@ void load_config (int num_arenas)
 		map_block = 0;
 	}
 
-	key = find_key ("votetries", 1, definition_blocks, num_definition_blocks);
+	key = find_key ("votetries", DEF_VALUE, definition_blocks, num_definition_blocks);
 	if (key)
 		votetries_setting = atoi (get_val (key->value2, 0));
 
-	key = find_key ("grapple", 1, definition_blocks, num_definition_blocks);
+	key = find_key ("grapple", DEF_VALUE, definition_blocks, num_definition_blocks);
 	if (key)
 		allow_grapple = atoi (get_val (key->value2, 0));
 
-	map_loop = find_key ("maploop", 1, definition_blocks, num_definition_blocks);
+	map_loop = find_key ("maploop", DEF_VALUE, definition_blocks, num_definition_blocks);
 
 	if (map_loop)
 		gi.dprintf ("Map loop read\n");
@@ -809,7 +824,8 @@ char *get_next_map (char *current)
 
 		if (!strcmp (current, val))
 		{
-			val = get_val (map_loop->value2, i + 1);
+			i++;
+			val = get_val (map_loop->value2, i);
 
 			if (!strlen (val))
 				return get_val (map_loop->value2, 0);

@@ -116,7 +116,7 @@ void net_close_socket (int sock)
 
 /* gamex86.dll 0x2001b340-0x2001b380 (padded) */
 /* gamei386.so 0x00054304-0x00054343 */
-void net_connect_socket (int sock, struct sockaddr_in *addr, unsigned short port)
+void net_connect_socket (int sock, struct sockaddr_in *addr, short port)
 {
 	addr->sin_port = htons (port);
 

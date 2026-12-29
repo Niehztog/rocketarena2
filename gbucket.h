@@ -14,9 +14,9 @@ typedef enum
 
 typedef struct
 {
-	char	*buf;
-	int		size;
-	int		len;
+	char			*buf;
+	unsigned int	size;
+	unsigned int	len;
 } dumpbuf_t;
 
 #define DUMPBUF_START	128
@@ -82,13 +82,13 @@ void		FreeBucketSet (bucketset_t *set);
 char		*DumpBucketSet (bucketset_t *set);
 void		*BucketNew (bucketset_t *set, char *key, buckettype_t type, void *value);
 void		*BucketSet (bucketset_t *set, char *key, void *value);
-void		*BucketGet (bucketset_t *set, char *key);
 void		*BucketAdd (bucketset_t *set, char *key, void *value);
 void		*BucketSub (bucketset_t *set, char *key, void *value);
 void		*BucketMult (bucketset_t *set, char *key, void *value);
 void		*BucketDiv (bucketset_t *set, char *key, void *value);
 void		*BucketConcat (bucketset_t *set, char *key, void *value);
 void		*BucketAvg (bucketset_t *set, char *key, void *value);
+void		*BucketGet (bucketset_t *set, char *key);
 
 void		*bint (int value);
 void		*bfloat (double value);

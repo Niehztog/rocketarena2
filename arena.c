@@ -23,10 +23,10 @@ char		*vwepmodels[4] =
 	"male", "female", "cyborg", "crakhor"
 };
 
-qboolean	teamskins_precachem[MAX_ARENA_SKINS];
-qboolean	teamskins_precachef[MAX_ARENA_SKINS];
-qboolean	teamskins_precachecw[MAX_ARENA_SKINS];
-qboolean	teamskins_precachecb[MAX_ARENA_SKINS];
+int			teamskins_precachem[MAX_ARENA_SKINS];
+int			teamskins_precachef[MAX_ARENA_SKINS];
+int			teamskins_precachecw[MAX_ARENA_SKINS];
+int			teamskins_precachecb[MAX_ARENA_SKINS];
 
 extern char	*dm_statusbar;
 
@@ -50,6 +50,7 @@ void		load_motd (void);
 void		show_observer_menu (edict_t *ent);
 void		show_arena_menu (edict_t *ent);
 void		show_teamconfirm_menu (edict_t *ent, int arenanum);
+int			menuRefreshTeamList (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
 
 int			ServerOpInt (void *gamep, char *key, bucketop_t op, int value, int owner);
 char		*ServerOpString (void *gamep, char *key, bucketop_t op, char *value, int owner);
@@ -78,10 +79,10 @@ remove_from_queue (qmenu_t *node, qmenu_t *head)
 	{
 		if (head)
 			node = head->next;
-
-		if (!node)
-			return NULL;
 	}
+
+	if (!node)
+		return NULL;
 
 	if (node->prev)
 		node->prev->next = node->next;
@@ -538,9 +539,8 @@ void eyecam_think (edict_t *ent, usercmd_t *ucmd)
 	AngleVectors (target->client->v_angle, forward, NULL, NULL);
 	VectorScale (forward, 20, dest);
 
-	ent->s.origin[0] = ent->s.origin[0] + dest[0];
-	ent->s.origin[1] = ent->s.origin[1] + dest[1];
-	ent->s.origin[2] = ent->s.origin[2] + dest[2] + 22;
+	VectorAdd (ent->s.origin, dest, ent->s.origin);
+	ent->s.origin[2] += 22;
 
 	VectorCopy (zero, ent->velocity);
 
@@ -867,10 +867,10 @@ void move_to_arena (edict_t *ent, int arenanum, int mode)
 
 	gi.linkentity (ent);
 
-	if (arenas[arenanum].proposetime > level.time && !ent->client->resp.voted)
+	if (arenas[arenanum].proposal.proposetime > level.time && !ent->client->resp.voted)
 	{
 		menu_centerprint (ent, va ("Settings changes have been proposed\n by %s!\nGoto the observer menu (TAB) to vote",
-			arenas[arenanum].proposer->client->pers.netname));
+			arenas[arenanum].proposal.proposer->client->pers.netname));
 		stuffcmd (ent, "play misc/pc_up.wav\n");
 	}
 }
@@ -1592,20 +1592,18 @@ void UpdateStatusBars (int arenanum)
 	qmenu_t	*tnode, *mnode;
 	edict_t	*e;
 	int		numteams;
-	int		ti, i, y, n;
-	int		membercount[MAX_STATUS_TEAMS];
-	char	*teamname[MAX_STATUS_TEAMS];
+	int		ti, i, x, y, n;
 	char	*names[MAX_STATUS_TEAMS][MAX_STATUS_MEMBERS];
 	int		health[MAX_STATUS_TEAMS][MAX_STATUS_MEMBERS];
+	int		membercount[MAX_STATUS_TEAMS];
+	char	*teamname[MAX_STATUS_TEAMS];
 	char	*p;
 	char	string[1400];
 
 	tnode = &arenas[arenanum].activeteams;
 	numteams = -1;
-	while (tnode->next)
+	while (tnode->next && numteams < MAX_STATUS_TEAMS)
 	{
-		if (numteams >= MAX_STATUS_TEAMS)
-			break;
 		numteams++;
 		tnode = tnode->next;
 
@@ -1631,6 +1629,7 @@ void UpdateStatusBars (int arenanum)
 		}
 	}
 
+	x = 8;
 	y = 40;
 
 	strcpy (string, "xl 8 yb -10 string2 \"Line Position:\" xl 100 yb -24 num 2 19 ");
@@ -1640,13 +1639,13 @@ void UpdateStatusBars (int arenanum)
 	{
 		for (ti = 0; ti <= numteams; ti++)
 		{
-			sprintf (p, "xl %d yt %d string2 \"%s\" ", 8, y, teamname[ti]);
+			sprintf (p, "xl %d yt %d string2 \"%s\" ", x, y, teamname[ti]);
 			p = string + strlen (string);
 			y += 8;
 
 			for (i = 0; i <= membercount[ti]; i++)
 			{
-				sprintf (p, "xl %d yt %d string2 \"%s: %d\" ", 8, y,
+				sprintf (p, "xl %d yt %d string2 \"%s: %d\" ", x, y,
 					names[ti][i], health[ti][i]);
 				p = string + strlen (string);
 				y += 8;
@@ -1746,12 +1745,12 @@ void start_voting (edict_t *proposer, int arenanum)
 
 
 	if (arenas[arenanum].state == ASTATE_FIGHTING || arenas[arenanum].state == ASTATE_COUNTDOWN)
-		arenas[arenanum].proposetime = level.time + 30000;
+		arenas[arenanum].proposal.proposetime = level.time + 30000;
 	else
-		arenas[arenanum].proposetime = level.time + 30;
+		arenas[arenanum].proposal.proposetime = level.time + 30;
 
-	arenas[arenanum].votetries = arenas[arenanum].votes_no = arenas[arenanum].votes_yes = 0;
-	arenas[arenanum].proposer = proposer;
+	arenas[arenanum].proposal.votetries = arenas[arenanum].proposal.votes_no = arenas[arenanum].proposal.votes_yes = 0;
+	arenas[arenanum].proposal.proposer = proposer;
 
 	for (i = 0; i < maxclients->value; i++)
 	{
@@ -1766,7 +1765,7 @@ void start_voting (edict_t *proposer, int arenanum)
 			continue;
 
 		cl_ent->client->resp.voted = false;
-		arenas[arenanum].votetries++;
+		arenas[arenanum].proposal.votetries++;
 
 		if (cl_ent->client->resp.fightstate != FIGHT_SPECTATING)
 			continue;
@@ -1774,7 +1773,7 @@ void start_voting (edict_t *proposer, int arenanum)
 		if (cl_ent != proposer)
 		{
 			menu_centerprint (cl_ent, va ("Settings changes have been proposed\nby %s!\nGoto the observer menu (TAB) to vote",
-				arenas[arenanum].proposer->client->pers.netname));
+				arenas[arenanum].proposal.proposer->client->pers.netname));
 			stuffcmd (cl_ent, "play misc/pc_up.wav\n");
 		}
 		else
@@ -1783,7 +1782,7 @@ void start_voting (edict_t *proposer, int arenanum)
 		}
 	}
 
-	gi.dprintf ("Starting Voting in Arena %d with %d voters\n", arenanum, arenas[arenanum].votetries);
+	gi.dprintf ("Starting Voting in Arena %d with %d voters\n", arenanum, arenas[arenanum].proposal.votetries);
 }
 
 /* gamex86.dll 0x20004140-0x200042b0 (padded) */
@@ -1795,26 +1794,26 @@ void check_voting (int arenanum)
 	char		msg[80];
 
 
-	if (!arenas[arenanum].proposetime)
+	if (!arenas[arenanum].proposal.proposetime)
 		return;
 
-	if (arenas[arenanum].proposetime > level.time)
+	if (arenas[arenanum].proposal.proposetime > level.time)
 		return;
 
-	arenas[arenanum].proposetime = 0;
+	arenas[arenanum].proposal.proposetime = 0;
 
-	if (arenas[arenanum].votes_yes - arenas[arenanum].votes_no >= (float)arenas[arenanum].votetries * (1.0 / 3.0))
+	if (arenas[arenanum].proposal.votes_yes - arenas[arenanum].proposal.votes_no >= (float)arenas[arenanum].proposal.votetries * (1.0 / 3.0))
 	{
-		memcpy (&arenas[arenanum].playersperteam, &arenas[arenanum].proposed, sizeof (arena_settings_t));
+		memcpy (&arenas[arenanum].playersperteam, &arenas[arenanum].proposal.proposed, sizeof (arena_settings_t));
 		arenas[arenanum].changed = true;
 
 		sprintf (msg, "Changes Passed! Yes votes: %d No votes: %d\n",
-			arenas[arenanum].votes_yes, arenas[arenanum].votes_no);
+			arenas[arenanum].proposal.votes_yes, arenas[arenanum].proposal.votes_no);
 	}
 	else
 	{
 		sprintf (msg, "Changes Failed! Yes votes: %d No votes: %d\n",
-			arenas[arenanum].votes_yes, arenas[arenanum].votes_no);
+			arenas[arenanum].proposal.votes_yes, arenas[arenanum].proposal.votes_no);
 	}
 
 	for (i = 0; i < maxclients->value; i++)
@@ -1867,7 +1866,6 @@ void set_server_bucket_info (int arenanum)
 void arena_think (int arenanum)
 {
 	int			winner;
-	int			morewins;
 	qmenu_t		*tnode, *popped;
 	arena_t		*arena;
 
@@ -1887,7 +1885,7 @@ void arena_think (int arenanum)
 
 			if (arena->state == ASTATE_WARMUP)
 				arena->countdown = 15;
-			else if (arena->proposetime > level.time)
+			else if (arena->proposal.proposetime > level.time)
 				arena->countdown = 10;
 			else
 				arena->countdown = 5;
@@ -1990,10 +1988,9 @@ void arena_think (int arenanum)
 		arena->state = ASTATE_NEXTROUND;
 		arena->countdown_next_tick = 0;
 
-		if (arena->proposetime - level.time <= 30)
-			return;
+		if (arena->proposal.proposetime - level.time > 30)
+			arena->proposal.proposetime = level.time + 30;
 
-		arena->proposetime = level.time + 30;
 		return;
 	}
 	else if (arena->state == ASTATE_NEXTROUND)
@@ -2055,8 +2052,9 @@ void arena_think (int arenanum)
 
 			if (arena->round < arenas[arenanum].rounds)
 			{
-				morewins = arenas[arenanum].rounds / 2 + 1 - ((team_t *)((qmenu_t *)tnode->it)->it)->wins;
-				Com_sprintf (arena->msg, sizeof (arena->msg), "%s has %d wins and needs %d more to take the match\n", ((team_t *)((qmenu_t *)tnode->it)->it)->name, ((team_t *)((qmenu_t *)tnode->it)->it)->wins, morewins);
+				Com_sprintf (arena->msg, sizeof (arena->msg), "%s has %d wins and needs %d more to take the match\n",
+					((team_t *)((qmenu_t *)tnode->it)->it)->name, ((team_t *)((qmenu_t *)tnode->it)->it)->wins,
+					arenas[arenanum].rounds / 2 + 1 - ((team_t *)((qmenu_t *)tnode->it)->it)->wins);
 				show_string (2, arena->msg, arenanum);
 				SendTeamToArena ((qmenu_t *)tnode->it, arenanum, false, false);
 			}
@@ -2152,7 +2150,7 @@ void arena_init (edict_t *wsent)
 		arenas[i].activeteams.next = NULL;
 		arenas[i].countdown_next_tick = 0;
 		arenas[i].countdown = 0;
-		arenas[i].proposetime = 0;
+		arenas[i].proposal.proposetime = 0;
 		arenas[i].round = 0;
 
 		if (!SelectFarthestArenaSpawnPoint ("misc_teleporter_dest", i))

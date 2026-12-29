@@ -17,11 +17,11 @@ int		ArrayLength (array_t *array);
 void	*ArrayNth (array_t *array, int n);
 void	ArrayAppend (array_t *array, void *elem);
 void	ArrayInsertAt (array_t *array, void *elem, int n);
-void	ArrayReplaceAt (array_t *array, void *elem, int n);
 void	ArrayDeleteAt (array_t *array, int n);
-int		ArraySearch (array_t *array, void *key, int (*cmpFn)(const void *, const void *),
-			int start, qboolean sorted);
+void	ArrayReplaceAt (array_t *array, void *elem, int n);
 void	ArraySort (array_t *array, int (*cmpFn)(const void *, const void *));
+int		ArraySearch (array_t *array, void *key, int (*cmpFn)(const void *, const void *),
+			int start, int sorted);
 void	ArrayMap (array_t *array, void (*mapFn)(void *elem, void *userdata), void *userdata);
 
 #endif // _DARRAY_H

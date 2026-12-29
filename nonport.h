@@ -1,6 +1,8 @@
 #ifndef __NONPORT_H__
 #define __NONPORT_H__
 
+#include "net_compat.h"
+
 unsigned long current_time (void);
 void msleep (unsigned long ms);
 void SocketStartUp (void);

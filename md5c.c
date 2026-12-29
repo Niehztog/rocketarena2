@@ -26,10 +26,6 @@ documentation and/or software.
 #include "g_local.h"
 #include "md5.h"
 
-typedef unsigned char *POINTER;
-typedef unsigned short UINT2;
-typedef unsigned long UINT4;
-
 /* Constants for MD5Transform routine.
  */
 #define S11 7

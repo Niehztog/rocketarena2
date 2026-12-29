@@ -2,9 +2,26 @@
 
 char	*get_next_map (char *current);
 
+void	cvar_setvalue (char *name, int value);
+void	show_teamconfirm_menu (edict_t *ent, int arenanum);
 void	Cmd_arenaadmin_f (edict_t *ent, unsigned mode);
-void	menu_centerprint (edict_t *ent, char *message);
-int		menuNo (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+void	Cmd_menuhelp_f (edict_t *ent);
+
+int		menuDoNothing (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuLeaveArena (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuAddtoArena (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuLeaveTeam (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuAddtoTeam (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuNewTeam (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuRefreshTeamList (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuChangeValue (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuChangeValue10 (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuChangeYesNo (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuChangeMap (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuApplyAdmin (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuCancel (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuChangeOMode (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
+int		menuTeamConfirm (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
 
 /* gamex86.dll 0x200293d0-0x20029400 (manual-confirmed) */
 /* gamei386.so 0x00051c44-0x00051c7e */
@@ -52,7 +69,7 @@ menuDoNothing (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 int
 menuLeaveArena (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 {
-	int		*state;
+	arenastate_t	*state;
 
 	state = &arenas[((team_t *)teams[ent->client->resp.teamnum].it)->arenanum].state;
 
@@ -107,7 +124,7 @@ int
 menuLeaveTeamAr (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 {
 	team_t	*team;
-	int		*state;
+	arenastate_t	*state;
 
 	team = teams[ent->client->resp.teamnum].it;
 	state = &arenas[team->arenanum].state;
@@ -184,11 +201,11 @@ menuChangeOMode (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 int
 menuShowSettingsPropose (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 {
-	if (arenas[ent->client->resp.context].proposetime > level.time)
+	if (arenas[ent->client->resp.context].proposal.proposetime > level.time)
 	{
-		if ((int) (arenas[ent->client->resp.context].proposetime - level.time) < 30)
+		if ((int) (arenas[ent->client->resp.context].proposal.proposetime - level.time) < 30)
 			menu_centerprint (ent, va ("Voting is in progress.\nPlease wait %d seconds",
-				(int) (arenas[ent->client->resp.context].proposetime - level.time)));
+				(int) (arenas[ent->client->resp.context].proposal.proposetime - level.time)));
 		else
 			menu_centerprint (ent, "Voting is in progress.\nPlease wait");
 
@@ -214,7 +231,7 @@ menuShowSettingsVote (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 {
 
 
-	if (arenas[ent->client->resp.context].proposetime < level.time)
+	if (arenas[ent->client->resp.context].proposal.proposetime < level.time)
 	{
 		menu_centerprint (ent, "No changes have been proposed");
 		return 2;
@@ -327,14 +344,18 @@ menuNewTeam (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 
 	while (i < 256)
 	{
-		if (teams[i].it && !strcmp (((team_t *)teams[i].it)->name, name))
+		if (teams[i].it)
 		{
-			strcat (name, "!");
-			i = 0;
-			continue;
+			if (!strcmp (((team_t *)teams[i].it)->name, name))
+			{
+				strcat (name, "!");
+				i = 0;
+			}
+			else
+				i++;
 		}
-
-		i++;
+		else
+			i++;
 	}
 
 	add_to_team (ent, name);
@@ -484,6 +505,7 @@ int
 menuChangeProtect (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 {
 	int			protect;
+	char		*s;
 
 	protect = NumForProtect (((menuitem_t *)item->it)->value);
 
@@ -497,7 +519,8 @@ menuChangeProtect (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 	if (protect > 2)
 		protect = 0;
 
-	strcpy (((menuitem_t *)item->it)->value, StringForProtect (protect));
+	s = StringForProtect (protect);
+	strcpy (((menuitem_t *)item->it)->value, s);
 
 	return 1;
 }
@@ -636,19 +659,19 @@ menuApplyArenaAdmin (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 			}
 			else
 			{
-				if (arenas[arenanum].proposetime > level.time)
+				if (arenas[arenanum].proposal.proposetime > level.time)
 				{
 					menu_centerprint (ent,
 						va ("Voting is in progress.\nPlease wait %d seconds",
-						(int) (arenas[ent->client->resp.context].proposetime - level.time)));
+						(int) (arenas[ent->client->resp.context].proposal.proposetime - level.time)));
 					return 2;
 				}
 
-				memcpy (&arenas[arenanum].proposed, &arenas[arenanum].playersperteam,
+				memcpy (&arenas[arenanum].proposal.proposed, &arenas[arenanum].playersperteam,
 					sizeof (arena_settings_t));
-				settings = &arenas[arenanum].proposed.playersperteam;
+				settings = &arenas[arenanum].proposal.proposed.playersperteam;
 				start_voting (ent, arenanum);
-				arenas[arenanum].votes_yes++;
+				arenas[arenanum].proposal.votes_yes++;
 				ent->client->resp.voted = true;
 			}
 
@@ -772,7 +795,7 @@ menuApplyArenaAdmin (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 int
 menuVote (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 {
-	if (arenas[ent->client->resp.context].proposetime < level.time)
+	if (arenas[ent->client->resp.context].proposal.proposetime < level.time)
 	{
 		menu_centerprint (ent, "Sorry, voting is over");
 		return 2;
@@ -785,9 +808,9 @@ menuVote (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 	}
 
 	if (((menuitem_t *)item->it)->value[0] == 'Y')
-		arenas[ent->client->resp.context].votes_yes++;
+		arenas[ent->client->resp.context].proposal.votes_yes++;
 	else
-		arenas[ent->client->resp.context].votes_no++;
+		arenas[ent->client->resp.context].proposal.votes_no++;
 
 	ent->client->resp.voted = true;
 
@@ -850,7 +873,7 @@ Cmd_arenaadmin_f (edict_t *ent, unsigned mode)
 		changeyesno = NULL;
 		changevalue = NULL;
 
-		vals = (int *) &arenas[arenanum].proposetime + 1;
+		vals = (int *) &arenas[arenanum].proposal.proposetime + 1;
 		live = &arenas[arenanum].playersperteam;
 
 		m = CreateQMenu (ent, "Proposed Changes");
@@ -1060,7 +1083,7 @@ void
 menu_centerprint (edict_t *ent, char *message)
 {
 	qmenu_t		*m;
-	menuinfo_t	*info;
+	qmenu_t		*info;
 	char		*dst;
 	char		*src;
 	char		*line;
@@ -1086,7 +1109,7 @@ menu_centerprint (edict_t *ent, char *message)
 	{
 		info = m->it;
 
-		if (!strcmp (info->title, "Message"))
+		if (!strcmp (info->it, "Message"))
 		{
 			ent->client->menuusetime = 0;
 			UseMenu (ent, 1);

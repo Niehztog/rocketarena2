@@ -290,7 +290,7 @@ void ClientObituary (edict_t *self, edict_t *inflictor, edict_t *attacker)
 		if (arenas[attacker->client->resp.context].statsptr)
 			bopfuncs[BOP_PLAYER_INT] (arenas[attacker->client->resp.context].statsptr, "rocketkills", bucketfuncs[BUCKET_ADD], 1,
 				attacker - g_edicts + 1);
-		statsdone = 1;
+		statsdone = 2;
 	}
 	else if (inflictor->s.modelindex == gi.modelindex ("models/objects/laser/tris.md2"))
 	{
@@ -322,7 +322,7 @@ void ClientObituary (edict_t *self, edict_t *inflictor, edict_t *attacker)
 		if (arenas[attacker->client->resp.context].statsptr)
 			bopfuncs[BOP_PLAYER_INT] (arenas[attacker->client->resp.context].statsptr, "railkills", bucketfuncs[BUCKET_ADD], 1,
 				attacker - g_edicts + 1);
-		statsdone = 1;
+		statsdone = 3;
 	}
 	else if (attacker->client->pers.weapon == FindItem ("Grapple"))
 	{
@@ -1477,8 +1477,8 @@ qboolean ClientConnect (edict_t *ent, char *userinfo)
 	}
 
 	value = Info_ValueForKey (userinfo, "ip");
-	for ( ; *value && *value != ':'; value++)
-		;
+	while (*value && *value != ':')
+		value++;
 	if (*value) {
 		value++;
 		port = atoi (value);

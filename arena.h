@@ -2,13 +2,16 @@
 #define	MAX_TEAMS			256
 #define	MAX_ARENA_SKINS		7
 
-#define	ASTATE_WARMUP			0
-#define	ASTATE_COUNTDOWN		1
-#define	ASTATE_FIGHTING			2
-#define	ASTATE_ROUNDEND			3
-#define	ASTATE_INTERMISSION		4
-#define	ASTATE_RESULTS			5
-#define	ASTATE_NEXTROUND		6
+typedef enum
+{
+	ASTATE_WARMUP,
+	ASTATE_COUNTDOWN,
+	ASTATE_FIGHTING,
+	ASTATE_ROUNDEND,
+	ASTATE_INTERMISSION,
+	ASTATE_RESULTS,
+	ASTATE_NEXTROUND
+} arenastate_t;
 
 #define	FIGHT_SPECTATING		0
 #define	FIGHT_ALIVE				1
@@ -107,6 +110,15 @@ typedef struct arena_settings_s
 	qboolean	changed;
 } arena_settings_t;
 
+typedef struct arena_proposal_s
+{
+	float		proposetime;
+	arena_settings_t	proposed;
+	int			votetries;
+	int			votes_yes, votes_no;
+	edict_t		*proposer;
+} arena_proposal_t;
+
 typedef struct arena_s
 {
 	int			numteams;
@@ -116,7 +128,7 @@ typedef struct arena_s
 
 	qmenu_t		activeteams;
 
-	int			state;
+	arenastate_t	state;
 
 	qboolean	teamplay;
 
@@ -179,13 +191,7 @@ typedef struct arena_s
 
 	qboolean	changed;
 
-	float		proposetime;
-
-	arena_settings_t	proposed;
-
-	int			votetries;
-	int			votes_yes, votes_no;
-	edict_t		*proposer;
+	arena_proposal_t	proposal;
 
 	qboolean	idarena;
 
@@ -209,15 +215,14 @@ extern	qboolean	idmap;
 
 extern	qmenu_t		*teams;
 
-extern	motd_t		motd;
 extern	cvar_t		*admincode;
 
 extern	char		*teamskins[MAX_ARENA_SKINS];
 extern	char		*vwepmodels[4];
-extern	qboolean	teamskins_precachem[MAX_ARENA_SKINS];
-extern	qboolean	teamskins_precachef[MAX_ARENA_SKINS];
-extern	qboolean	teamskins_precachecw[MAX_ARENA_SKINS];
-extern	qboolean	teamskins_precachecb[MAX_ARENA_SKINS];
+extern	int			teamskins_precachem[MAX_ARENA_SKINS];
+extern	int			teamskins_precachef[MAX_ARENA_SKINS];
+extern	int			teamskins_precachecw[MAX_ARENA_SKINS];
+extern	int			teamskins_precachecb[MAX_ARENA_SKINS];
 
 extern	char		*omode_descriptions[4];
 
@@ -225,83 +230,56 @@ extern	char		*dm_statusbar;
 
 extern	int			weapon_vals[9];
 
-int			count_queue (qmenu_t *head);
 int			count_players_queue (qmenu_t *head);
+void		send_configstring (edict_t *e, int index, char *string);
+void		track_SetStats (edict_t *ent);
 
-void		set_damage (int arenanum, int state);
-void		give_ammo (edict_t *ent);
+void		add_to_queue (qmenu_t *node, qmenu_t *head);
+qmenu_t		*remove_from_queue (qmenu_t *node, qmenu_t *head);
+int			count_queue (qmenu_t *head);
 
 team_t		*add_to_team (edict_t *ent, char *teamname);
 void		remove_from_team (edict_t *ent);
 
-edict_t		*SelectRandomArenaSpawnPoint (char *classn, int arenanum, int side);
-edict_t		*SelectFarthestArenaSpawnPoint (char *classn, int arenanum);
-
-void		track_SetStats (edict_t *ent);
-void		eyecam_think (edict_t *ent, usercmd_t *ucmd);
-void		track_think (edict_t *ent, usercmd_t *ucmd);
-void		track_change (edict_t *ent, int dir);
-void		track_next (edict_t *ent);
-void		track_prev (edict_t *ent);
-void		SetObserverMode (edict_t *ent);
-
 void		move_to_arena (edict_t *ent, int arenanum, int mode);
+void		SetObserverMode (edict_t *ent);
 void		ChangeOMode (edict_t *ent);
-
-int			getfreeskin (int arenanum);
-char		*mylcase (char *s);
-qboolean	checkvwepmodel (char *s);
 void		setteamskin (edict_t *ent, char *userinfo, int skinnum);
 
 void		SendTeamToArena (qmenu_t *team, int arenanum, qboolean observer, qboolean announce);
 int			AddtoArena (edict_t *ent, int arenanum, int allow_partial, int skip_checks);
 void		check_teams (int arenanum);
 
-void		init_player (edict_t *ent);
-void		reinit_player (edict_t *ent);
-
-void		show_stringc (char *s, int context);
-void		show_string (int priority, char *s, int context);
-void		stuffcmd (edict_t *ent, char *s);
-void		send_sound_to_arena (char *soundname, int context);
-void		send_configstring (edict_t *e, int index, char *string);
-void		show_countdown (int countdown, int arenanum);
-int		show_rank (qmenu_t *node);
-
-qboolean	check_for_teams (int arenanum);
-int			fill_arena (int arenanum);
-int			fight_done (int arenanum);
-
-void		CTFSetIDView (edict_t *ent);
-void		UpdateStatusBars (int arenanum);
-void		check_telefrag (int arenanum);
-
 void		start_voting (edict_t *proposer, int arenanum);
-void		check_voting (int arenanum);
-
-void		arena_think (int arenanum);
 void		multi_arena_think (void);
 void		arena_init (edict_t *wsent);
 
-void		SP_trigger_teleport (edict_t *ent);
-void		SP_func_illusionary (edict_t *ent);
-void		SP_info_teleport_destination (edict_t *ent);
+void		reinit_player (edict_t *ent);
+void		init_player (edict_t *ent);
+
+void		send_sound_to_arena (char *soundname, int context);
+
+void		eyecam_think (edict_t *ent, usercmd_t *ucmd);
+void		track_think (edict_t *ent, usercmd_t *ucmd);
+void		track_next (edict_t *ent);
+void		track_prev (edict_t *ent);
+
+void		stuffcmd (edict_t *ent, char *s);
+void		show_string (int priority, char *s, int context);
+qboolean	checkvwepmodel (char *s);
+
+void		CTFSetIDView (edict_t *ent);
+void		CTFPlayerResetGrapple (edict_t *ent);
+void		CTFResetGrapple (edict_t *self);
+void		CTFGrapplePull (edict_t *self);
+void		CTFGrappleFire (edict_t *ent, vec3_t g_offset, int damage, int effect);
+void		CTFWeapon_Grapple (edict_t *ent);
 
 char		*getarenaname (int arenanum);
 void		menu_centerprint (edict_t *ent, char *message);
-int			menuRefreshTeamList (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg);
 
+extern	motd_t		motd;
 void		motd_menu (edict_t *ent);
-
-void		CTFPlayerResetGrapple (edict_t *ent);
-void		CTFResetGrapple (edict_t *self);
-void		CTFGrappleTouch (edict_t *self, edict_t *other, cplane_t *plane, csurface_t *surf);
-void		CTFGrappleDrawCable (edict_t *self);
-void		CTFGrapplePull (edict_t *self);
-void		CTFFireGrapple (edict_t *self, vec3_t start, vec3_t dir, int damage, int speed, int effect);
-void		CTFGrappleFire (edict_t *ent, vec3_t g_offset, int damage, int effect);
-void		CTFWeapon_Grapple_Fire (edict_t *ent);
-void		CTFWeapon_Grapple (edict_t *ent);
 
 void		GSLogStartup (void);
 void		GSLogShutdown (void);
@@ -310,26 +288,27 @@ void		GSLogEnter (edict_t *ent);
 void		GSLogExit (edict_t *ent);
 void		GSLogDeath (edict_t *self, edict_t *inflictor, edict_t *attacker);
 
+int			InitStatsConnection (int port);
+int			IsStatsConnected (void);
+void		CloseStatsConnection (void);
+char		*GetChallenge (void *game);
+char		*GenerateAuth (char *cdkey, char *challenge, char *outbuf);
 void		*NewGame (int mode);
+void		FreeGame (void *game);
+int			SendGameSnapShot (void *game, char *gamedata, int done);
 void		NewPlayer (void *gamep, int index, char *name);
-void		NewTeam (void *gamep, int index, char *name);
-void		NewStatsPlayer (void *gamep, edict_t *ent, int team);
-void		ValidatePlayer (edict_t *ent, void *gamep);
 void		RemovePlayer (void *gamep, int index);
+void		NewTeam (void *gamep, int index, char *name);
 void		RemoveTeam (void *gamep, int teamnum);
 int			GetPlayerIndex (void *gamep, int index);
 int			GetTeamIndex (void *gamep, int index);
+
+void		NewStatsPlayer (void *gamep, edict_t *ent, int team);
+void		ValidatePlayer (edict_t *ent, void *gamep);
 void		set_server_bucket_info (int arenanum);
-int			SendGameSnapShot (void *game, char *gamedata, int done);
-void		FreeGame (void *game);
-int			InitStatsConnection (int port);
-void		CloseStatsConnection (void);
 #ifdef _WIN32
 int			NetShutdown (int mode);
 #endif
-qboolean	IsStatsConnected (void);
-char		*GetChallenge (void *game);
-char		*GenerateAuth (char *cdkey, char *challenge, char *outbuf);
 
 extern char	gcd_gamename[256];
 extern char	gcd_secret_key[256];

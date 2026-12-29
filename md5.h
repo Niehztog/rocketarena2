@@ -1,7 +1,11 @@
+typedef unsigned char *POINTER;
+typedef unsigned short UINT2;
+typedef unsigned int UINT4;
+
 typedef struct
 {
-	unsigned long	state[4];
-	unsigned long	count[2];
+	UINT4			state[4];
+	UINT4			count[2];
 	unsigned char	buffer[64];
 } MD5_CTX;
 

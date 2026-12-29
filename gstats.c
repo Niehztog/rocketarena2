@@ -1,25 +1,28 @@
-#include "q_shared.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
 #include "gbucket.h"
 #include "hashtable.h"
 #include "darray.h"
 #include "md5.h"
-#include "net_compat.h"
 #include "nonport.h"
 
+int		InitStatsConnection (int port);
+int		IsStatsConnected (void);
+void	CloseStatsConnection (void);
+char	*GetChallenge (void *game);
+char	*GenerateAuth (char *cdkey, char *challenge, char *outbuf);
 void	*NewGame (int mode);
+void	FreeGame (void *game);
+int		SendGameSnapShot (void *game, char *gamedata, int done);
 void	NewPlayer (void *gamep, int index, char *name);
-void	NewTeam (void *gamep, int index, char *name);
 void	RemovePlayer (void *gamep, int index);
+void	NewTeam (void *gamep, int index, char *name);
 void	RemoveTeam (void *gamep, int teamnum);
 int		GetPlayerIndex (void *gamep, int index);
 int		GetTeamIndex (void *gamep, int index);
-int		SendGameSnapShot (void *game, char *gamedata, int done);
-void	FreeGame (void *game);
-int		InitStatsConnection (int port);
-void	CloseStatsConnection (void);
-qboolean	IsStatsConnected (void);
-char	*GetChallenge (void *game);
-char	*GenerateAuth (char *cdkey, char *challenge, char *outbuf);
 
 #define STATS_HOST		"gamestats.gamespy.com"
 #define STATS_PORT		29920
@@ -51,13 +54,13 @@ static int	PlayerOpInt (void *gamep, char *key, bucketop_t op, int value, int pl
 static double	PlayerOpFloat (void *gamep, char *key, bucketop_t op, double value, int player);
 static char	*PlayerOpString (void *gamep, char *key, bucketop_t op, char *value, int player);
 static char	*CreateBucketSnapShot (bucketset_t *set);
+static void	CheckDiskFile (void);
+static void	DiskWrite (char *payload, int len);
 static void	InternalInit (void);
 static int	SendChallengeResponse (char *greeting, int port);
 static int	DoSend (char *buf, int len);
-static void	CheckDiskFile (void);
-static void	DiskWrite (char *payload, int len);
 static void	xcode_buf (char *buf, int len);
-static unsigned long g_crc32 (unsigned char *buf, int len);
+static int	g_crc32 (char *buf, int len);
 static void	create_challenge (int seed, char *outbuf);
 static char	*value_for_key (char *s, char *key);
 static int	get_sockaddrin (char *host, int port, struct sockaddr_in *addr,
@@ -79,7 +82,7 @@ static char	finalstr[10] = "\0final\\";
 
 static char			*enc = enc1;
 
-static qboolean		internal_init = false;
+static int		internal_init = 0;
 
 bucketop_t	bucketfuncs[NUMBUCKETOPS] =
 {
@@ -187,7 +190,7 @@ void CloseStatsConnection (void)
 
 /* gamex86.dll 0x2001bb70-0x2001bb80 (aligned) */
 /* gamei386.so 0x00056758-0x00056768 */
-qboolean IsStatsConnected (void)
+int IsStatsConnected (void)
 {
 	return sock != -1;
 }
@@ -227,10 +230,8 @@ void *NewGame (int mode)
 
 	if (sock != -1)
 	{
-		char	livefmt[31];
+		char	livefmt[] = "\x0c\x1c\x0a\x1d\x02\x02\x19$,4\x06\x17>\x1c\x06\x0e\x39\x46\x10\x1d\x03\x0d\x16\x0b;\x17\x16\x36@\x07";
 
-		memcpy (livefmt, "\x0c\x1c\x0a\x1d\x02\x02\x19$,4\x06\x17>\x1c\x06\x0e\x39\x46\x10\x1d\x03\x0d\x16\x0b;\x17\x16\x36@\x07",
-			sizeof(livefmt));
 		enc = enc3;
 		xcode_buf (livefmt, sizeof(livefmt) - 1);
 
@@ -245,10 +246,8 @@ void *NewGame (int mode)
 
 	if (sock == -1)
 	{
-		char	diskfmt[35];
+		char	diskfmt[] = "\x0c\x1c\x0a\x1d\x02\x02\x19$,4\x16\x1d#\x01\x04\x0f\x1c\x3fQ%,4\x06\x10\x31\x1e\x03\x0f\x0b\x04\x11\x1dU\x0c";
 
-		memcpy (diskfmt, "\x0c\x1c\x0a\x1d\x02\x02\x19$,4\x16\x1d#\x01\x04\x0f\x1c\x3fQ%,4\x06\x10\x31\x1e\x03\x0f\x0b\x04\x11\x1dU\x0c",
-			sizeof(diskfmt));
 		enc = enc3;
 		xcode_buf (diskfmt, sizeof(diskfmt) - 1);
 
@@ -264,8 +263,8 @@ void *NewGame (int mode)
 		if (g->mode)
 		{
 			g->serverbucket = NewBucketSet ();
-			g->players = ArrayNew (sizeof(void *), 32, NULL);
-			g->teams = ArrayNew (sizeof(void *), 2, NULL);
+			g->players = ArrayNew (sizeof(int), 32, NULL);
+			g->teams = ArrayNew (sizeof(int), 2, NULL);
 			g->nextteamslot = 0;
 			g->nextplayerslot = 0;
 		}
@@ -332,10 +331,8 @@ int SendGameSnapShot (void *gamep, char *gamedata, int done)
 
 	if (sock != -1)
 	{
-		char	livefmt[41];
+		char	livefmt[] = "\x0c\x07\x1f\x0e\x02\x02\x19$,4\x16\x1d#\x01\x04\x0f\x1c\x3fQ%,\x0c\x0a\x16\x35.J\x0e\x39\x04\x15,\x15\x0c\x04\x0c\x31.J\x19";
 
-		memcpy (livefmt, "\x0c\x07\x1f\x0e\x02\x02\x19$,4\x16\x1d#\x01\x04\x0f\x1c\x3fQ%,\x0c\x0a\x16\x35.J\x0e\x39\x04\x15,\x15\x0c\x04\x0c\x31.J\x19",
-			sizeof(livefmt));
 		enc = enc3;
 		xcode_buf (livefmt, sizeof(livefmt) - 1);
 
@@ -349,11 +346,9 @@ int SendGameSnapShot (void *gamep, char *gamedata, int done)
 
 	if (sock == -1)
 	{
-		char	diskfmt[56];
+		char	diskfmt[] = "\x0c\x07\x1f\x0e\x02\x02\x19$,4\x16\x1d#\x01\x04\x0f\x1c\x3fQ%,\x0b\x0a\x16>\x1b\x0b\x36@\x07(%\x1f\x06\x00$u\x16\x33\x0d\x04\x0e\x11%\x11\x1c\x04$u\x01\x33\x0e\x09\x3f\x45";
 		int		n;
 
-		memcpy (diskfmt, "\x0c\x07\x1f\x0e\x02\x02\x19$,4\x16\x1d#\x01\x04\x0f\x1c\x3fQ%,\x0b\x0a\x16>\x1b\x0b\x36@\x07(%\x1f\x06\x00$u\x16\x33\x0d\x04\x0e\x11%\x11\x1c\x04$u\x01\x33\x0e\x09\x3f\x45",
-			sizeof(diskfmt));
 		enc = enc3;
 		xcode_buf (diskfmt, sizeof(diskfmt) - 1);
 
@@ -382,8 +377,7 @@ void NewPlayer (void *gamep, int index, char *name)
 	while (index >= ArrayLength (((statsgame_t *)gamep)->players))
 		ArrayAppend (((statsgame_t *)gamep)->players, &slot);
 
-	slot = ((statsgame_t *)gamep)->nextplayerslot;
-	((statsgame_t *)gamep)->nextplayerslot++;
+	slot = ((statsgame_t *)gamep)->nextplayerslot++;
 	ArrayReplaceAt (((statsgame_t *)gamep)->players, &slot, index);
 
 	bopfuncs[BOP_PLAYER_INT] (gamep, "ctime", bucketfuncs[BUCKET_SET],
@@ -419,8 +413,7 @@ void NewTeam (void *gamep, int index, char *name)
 	while (index >= ArrayLength (((statsgame_t *)gamep)->teams))
 		ArrayAppend (((statsgame_t *)gamep)->teams, &slot);
 
-	slot = ((statsgame_t *)gamep)->nextteamslot;
-	((statsgame_t *)gamep)->nextteamslot++;
+	slot = ((statsgame_t *)gamep)->nextteamslot++;
 	ArrayReplaceAt (((statsgame_t *)gamep)->teams, &slot, index);
 
 	bopfuncs[BOP_TEAM_INT] (gamep, "ctime", bucketfuncs[BUCKET_SET],
@@ -446,7 +439,7 @@ void RemoveTeam (void *gamep, int teamnum)
 /* gamei386.so 0x00056d78-0x00056da6 */
 static void InternalInit (void)
 {
-	internal_init = true;
+	internal_init = 1;
 	enc1[0] = 'G';
 	enc2[0] = 'I';
 	enc3[0] = 'P';
@@ -463,13 +456,10 @@ static int SendChallengeResponse (char *greeting, int port)
 
 	char	request[128];
 	char	auth[36];
-	char	fmt[44];
+	char	fmt[] = "\x0c\x13\x1a\x1e\x0d\x3f(&\x11\x05\x00\x16\x31\x1f\x0a\x36@\x10(3\x15\x1b\x15\x17>\x01\x0a\x36@\x10(1\x1f\x1a\x11$u\x16\x33\x03\x01\x3f\x45";
 	char	*challenge;
 	char	*sesskeyval;
 	int		len;
-
-	memcpy (fmt, "\x0c\x13\x1a\x1e\x0d\x3f(&\x11\x05\x00\x16\x31\x1f\x0a\x36@\x10(3\x15\x1b\x15\x17>\x01\x0a\x36@\x10(1\x1f\x1a\x11$u\x16\x33\x03\x01\x3f\x45",
-		sizeof(fmt));
 
 	challengestr[0] = 'c';
 	challenge = value_for_key (greeting, challengestr);
@@ -480,7 +470,7 @@ static int SendChallengeResponse (char *greeting, int port)
 	}
 
 	len = sprintf (request, "%d%s",
-		(int)g_crc32 ((unsigned char *)challenge, strlen (challenge)), gcd_secret_key);
+		g_crc32 (challenge, strlen (challenge)), gcd_secret_key);
 	MD5Digest ((unsigned char *)request, len, auth);
 
 	enc = enc3;
@@ -535,7 +525,7 @@ static void CheckDiskFile (void)
 	char			mode[3];
 	char			*batch;
 	FILE			*f;
-	unsigned long	crc;
+	int				crc;
 	int				filelen, used;
 	char			*payload;
 
@@ -573,7 +563,7 @@ static void CheckDiskFile (void)
 		enc = enc2;
 		xcode_buf (payload, len);
 
-		if (crc != g_crc32 ((unsigned char *)payload, len))
+		if (crc != g_crc32 (payload, len))
 		{
 			free (payload);
 			break;
@@ -608,7 +598,7 @@ static void DiskWrite (char *payload, int len)
 {
 	FILE			*f;
 	int				enclen;
-	unsigned long	crc;
+	int				crc;
 	char			mode[3];
 
 	mode[0] = 'a';
@@ -619,7 +609,7 @@ static void DiskWrite (char *payload, int len)
 	if (!f)
 		return;
 
-	crc = g_crc32 ((unsigned char *)payload, len);
+	crc = g_crc32 (payload, len);
 	fwrite (&crc, sizeof(crc), 1, f);
 
 	enclen = len ^ DISK_MAGIC;
@@ -651,16 +641,16 @@ static void xcode_buf (char *buf, int len)
 
 /* gamex86.dll 0x2001c5b0-0x2001c5d8 (shape-matched) */
 /* gamei386.so 0x00057284-0x0005730d */
-static unsigned long g_crc32 (unsigned char *buf, int len)
+static int g_crc32 (char *buf, int len)
 {
-	long	hash;
+	int		hash;
 	int		n;
 
 	hash = 0;
 	for (n = 0; n < len; n++)
-		hash = hash * 0x9CCF9319L + (long)(signed char)buf[n];
+		hash = hash * -1664117991 + buf[n];
 
-	return (unsigned long)hash;
+	return hash;
 }
 
 /* gamex86.dll 0x2001c5e0-0x2001c612 (manual-confirmed) */

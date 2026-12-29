@@ -15,19 +15,15 @@ PrintMenuItem (menuitem_t *item)
 void
 PrintMenu (qmenu_t *menu)
 {
-	menuinfo_t	*info;
 	qmenu_t		*node;
-	menuitem_t	*item;
 
-	info = (menuinfo_t *)menu->it;
-	gi.bprintf (PRINT_HIGH, "%s\n", info->title);
+	node = menu->it;
+	gi.bprintf (PRINT_HIGH, "%s\n", (char *)node->it);
 
-	node = (qmenu_t *)info;
 	while (node->next)
 	{
 		node = node->next;
-		item = (menuitem_t *)node->it;
-		gi.bprintf (PRINT_HIGH, "  %s %s %d\n", item->text, item->value, item->num);
+		PrintMenuItem ((menuitem_t *)node->it);
 	}
 }
 
@@ -36,24 +32,13 @@ PrintMenu (qmenu_t *menu)
 void
 PrintMenuQueue (edict_t *ent)
 {
-	menuinfo_t	*info;
-	qmenu_t		*menu, *node;
-	menuitem_t	*item;
+	qmenu_t		*menu;
 
 	menu = &ent->client->menuqueue;
 	while (menu->next)
 	{
 		menu = menu->next;
-		info = (menuinfo_t *)menu->it;
-		gi.bprintf (PRINT_HIGH, "%s\n", info->title);
-
-		node = (qmenu_t *)info;
-		while (node->next)
-		{
-			node = node->next;
-			item = (menuitem_t *)node->it;
-			gi.bprintf (PRINT_HIGH, "  %s %s %d\n", item->text, item->value, item->num);
-		}
+		PrintMenu (menu);
 	}
 }
 
@@ -128,7 +113,7 @@ void
 DisplayMenu (edict_t *ent)
 {
 	gclient_t	*cl;
-	menuinfo_t	*info;
+	qmenu_t		*info;
 	qmenu_t		*node, *selected;
 	char		*p;
 	int			shown, y;
@@ -146,7 +131,7 @@ DisplayMenu (edict_t *ent)
 		return;
 	}
 
-	info = (menuinfo_t *)cl->curmenulink->it;
+	info = cl->curmenulink->it;
 	selected = cl->selected;
 
 	string[0] = 0;
@@ -155,10 +140,10 @@ DisplayMenu (edict_t *ent)
 	p = string + strlen (string);
 	sprintf (p, "xv 202 yv 12 string2 \"%s\" ", "Menu");
 	p = string + strlen (string);
-	sprintf (p, "xv 0 yv 24 cstring2 \"%s\" ", info->title);
+	sprintf (p, "xv 0 yv 24 cstring2 \"%s\" ", (char *)info->it);
 
 	p = string + strlen (string);
-	shown = count_queue ((qmenu_t *)info) - count_queue (selected);
+	shown = count_queue (info) - count_queue (selected);
 	if (shown > MAXMENUITEMS)
 	{
 		node = selected;
@@ -166,13 +151,13 @@ DisplayMenu (edict_t *ent)
 		{
 			node = node->prev;
 			shown--;
-		} while (node != (qmenu_t *)info && (shown % MAXMENUITEMS) != 0);
+		} while (node != info && (shown % MAXMENUITEMS) != 0);
 
 		sprintf (p, "xv 50 yv 32 string2 \"(More)\" ");
 	}
 	else
 	{
-		node = (qmenu_t *)info;
+		node = info;
 		sprintf (p, "xv 50 ");
 	}
 
@@ -180,14 +165,8 @@ DisplayMenu (edict_t *ent)
 	y = 32;
 	shown = 0;
 
-	for ( ;; )
+	while (node->next && shown < MAXMENUITEMS)
 	{
-		if (!node->next)
-			break;
-
-		if (shown >= MAXMENUITEMS)
-			break;
-
 		node = node->next;
 		y += 8;
 		shown++;
@@ -235,7 +214,7 @@ void
 DisplaySimpMenu (edict_t *ent)
 {
 	gclient_t	*cl;
-	menuinfo_t	*info;
+	qmenu_t		*info;
 	qmenu_t		*node, *selected;
 	char		buf[MAXSTATUSBAR];
 
@@ -247,17 +226,17 @@ DisplaySimpMenu (edict_t *ent)
 		return;
 	}
 
-	info = (menuinfo_t *)cl->curmenulink->it;
+	info = cl->curmenulink->it;
 	selected = cl->selected;
 
-	count_queue ((qmenu_t *)info);
+	count_queue (info);
 
 	buf[0] = 0;
-	strcat (buf, HiPrint (info->title));
-	LoPrint (info->title);
+	strcat (buf, HiPrint (info->it));
+	LoPrint (info->it);
 	strcat (buf, "\n");
 
-	node = (qmenu_t *)info;
+	node = info;
 	while (node->next)
 	{
 		node = node->next;
@@ -280,17 +259,16 @@ DisplaySimpMenu (edict_t *ent)
 qmenu_t *
 CreateQMenu (edict_t *ent, char *title)
 {
-	menuinfo_t	*info;
+	qmenu_t		*info;
 	qmenu_t		*menu;
 
 	info = gi.TagMalloc (sizeof (*info), TAG_LEVEL);
 	menu = gi.TagMalloc (sizeof (*menu), TAG_LEVEL);
 	menu->it = info;
 
-	info->title = gi.TagMalloc (strlen (title) + 1, TAG_LEVEL);
-	strcpy (info->title, title);
-	info->flags = 0;
-	info->items = NULL;
+	info->it = gi.TagMalloc (strlen (title) + 1, TAG_LEVEL);
+	strcpy (info->it, title);
+	info->next = info->prev = NULL;
 
 	return menu;
 }
@@ -300,7 +278,7 @@ CreateQMenu (edict_t *ent, char *title)
 qmenu_t *
 AddMenuItem (qmenu_t *menu, char *text, char *value, int num, menuselect_t select)
 {
-	menuinfo_t	*info;
+	qmenu_t		*info;
 	menuitem_t	*item;
 	qmenu_t		*node;
 
@@ -324,8 +302,8 @@ AddMenuItem (qmenu_t *menu, char *text, char *value, int num, menuselect_t selec
 	item->select = select;
 	node->it = item;
 
-	info = (menuinfo_t *)menu->it;
-	add_to_queue (node, (qmenu_t *)info);
+	info = menu->it;
+	add_to_queue (node, info);
 
 	return node;
 }
@@ -336,7 +314,7 @@ void
 FinishMenu (edict_t *ent, qmenu_t *menu, qboolean show)
 {
 	ent->client->curmenulink = menu;
-	ent->client->selected = ((menuinfo_t *)menu->it)->items;
+	ent->client->selected = ((qmenu_t *)menu->it)->next;
 	ent->client->showmenu = show;
 
 	add_to_queue (menu, &ent->client->menuqueue);
@@ -359,7 +337,7 @@ MenuNext (edict_t *ent)
 	}
 	else
 		ent->client->selected =
-			((menuinfo_t *)ent->client->curmenulink->it)->items;
+			((qmenu_t *)ent->client->curmenulink->it)->next;
 
 	DisplayMenu (ent);
 }
@@ -441,7 +419,7 @@ UseMenu (edict_t *ent, int arg)
 	if (menu->it)
 	{
 		ent->client->curmenulink = menu;
-		ent->client->selected = ((menuinfo_t *)ent->client->curmenulink->it)->items;
+		ent->client->selected = ((qmenu_t *)ent->client->curmenulink->it)->next;
 	}
 	else
 	{
@@ -517,7 +495,7 @@ MySelect3 (edict_t *ent, qmenu_t *menu, qmenu_t *item, int arg)
 	qmenu_t		*node;
 	char		fragbuf[8], timebuf[8];
 
-	node = ((menuinfo_t *)menu->it)->items;
+	node = ((qmenu_t *)menu->it)->next;
 	sprintf (fragbuf, "%d", ((menuitem_t *)node->it)->num);
 	node = node->next;
 	sprintf (timebuf, "%d", ((menuitem_t *)node->it)->num);

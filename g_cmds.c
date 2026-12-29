@@ -483,6 +483,7 @@ Cmd_Inven_f
 /* gamei386.so 0x00023370-0x000233b0 */
 void Cmd_Inven_f (edict_t *ent)
 {
+	int			i;
 	gclient_t	*cl;
 
 	cl = ent->client;
@@ -493,6 +494,16 @@ void Cmd_Inven_f (edict_t *ent)
 		cl->showmenu = (cl->curmenulink != NULL);
 
 	DisplayMenu (ent);
+	return;
+
+	cl->showinventory = true;
+
+	gi.WriteByte (svc_inventory);
+	for (i=0 ; i<MAX_ITEMS ; i++)
+	{
+		gi.WriteShort (cl->pers.inventory[i]);
+	}
+	gi.unicast (ent, true);
 }
 
 /*
